@@ -62,3 +62,21 @@ The clean-install validation passed 247 Jest tests (11 opt-in live cases skipped
 TypeScript/lint/build, and all 18 live contracts. Only root versions changed to
 2.3.3; no dependency resolutions changed. This is local verification, not a remote
 CI run or release.
+
+## Dependency security refresh (2026-11-30)
+
+The [dependency refresh](../07-dependency-security-refresh/change.md) passed the
+clean-install offline suite (252 tests), coverage, all existing contract/tool
+checks, and actual local Chromium PNG/JPEG smoke checks. All 21 production dist
+files, including declarations, remained byte-identical. npm audit (full and
+production-only) reported zero findings with the patched lockfile.
+
+Jest/test-exclude still require vulnerable glob/minimatch majors. Temporary
+package overrides select glob ^14.0.6 and minimatch ^11.0.9; focused matching,
+exclusion, sync/async traversal, and coverage checks verified the consumed APIs.
+Remove these overrides once upstream consumers require patched releases.
+TypeScript stays at 6.0.3 because ts-jest 29.4.15 requires <7 and
+typescript-eslint 8.74.0 requires <6.1.0. CI Node 24 remains unchanged.
+The separate-copy rollback restored 2.3.4 and passed its tests/build; original
+manifests and exact command logs are linked in the topic record. No live
+site verification, remote CI, merge, release, or publication is implied.

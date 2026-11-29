@@ -1,6 +1,6 @@
 {
   "name": "pal-crawl",
-  "version": "2.3.4",
+  "version": "2.3.5",
   "description": "국회입법예고(pal.assembly.go.kr)의 진행 중인 입법 예고 크롤러",
   "license": "MIT",
   "author": "vientorepublic",
@@ -42,17 +42,17 @@
   "dependencies": {
     "cheerio": "^1.0.0",
     "iconv-lite": "^0.7.3",
-    "puppeteer": "^25.13.0"
+    "puppeteer": "^25.19.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
-    "eslint": "^10.12.0",
+    "eslint": "^10.16.0",
     "jest": "^30.5.2",
-    "prettier": "^3.9.9",
-    "ts-jest": "^29.4.14",
+    "prettier": "^3.10.1",
+    "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.71.1"
+    "typescript-eslint": "^8.74.0"
   },
   "jest": {
     "preset": "ts-jest",
@@ -62,8 +62,11 @@
     ]
   },
   "allowScripts": {
-    "puppeteer@25.13.0": true,
     "@parcel/watcher@2.6.0": true,
-    "unrs-resolver@1.12.2": true
+    "puppeteer@25.19.0": true
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.9"
   }
 }
