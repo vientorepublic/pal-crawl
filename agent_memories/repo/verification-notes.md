@@ -80,3 +80,13 @@ typescript-eslint 8.74.0 requires <6.1.0. CI Node 24 remains unchanged.
 The separate-copy rollback restored 2.3.4 and passed its tests/build; original
 manifests and exact command logs are linked in the topic record. No live
 site verification, remote CI, merge, release, or publication is implied.
+
+
+## Candidate lookup sampling (2026-12-09)
+
+A default LIKMS page can contain 50 committee-chair proposals and no personal
+lead proposer. Candidate lookup must not interpret that legitimate sample as
+endpoint drift. The checker reuses eligible names when present, otherwise makes
+one bounded member-filtered search (`proposerKind=MEMASEMBY`) before validating
+the real candidate endpoint. Source-name parsing loss, empty filtered samples,
+and endpoint failures still fail. See [the investigation and correction](../08-candidate-contract-sampling/investigation.md).

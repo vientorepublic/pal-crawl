@@ -104,6 +104,13 @@ module.exports = {
    * 실사이트 점검에서 "결과가 실제로 좁아지는지"까지 확인한다.
    */
   filters: {
+    member: {
+      param: 'proposerKind',
+      value: 'MEMASEMBY',
+      label: 'Member proposals for candidate lookup sampling',
+      usedBy: 'src/likms.ts',
+    },
+
     pending: {
       param: 'cmtResultCd',
       value: 'PRC_0000',
@@ -472,6 +479,7 @@ module.exports = {
       flow: 'likms.candidates',
       endpoint: 'sameNamePopup',
       dependsOn: ['likms/state-list-parse'],
+      // Use a bounded member-filtered sample only when the default has no names.
       options: { maxNames: 3 },
       // 후보 팝업은 크롤러가 파싱 결과만 돌려줘 HTML을 붙들 수 없다 — 여기 선택자들은
       // 소스 대조(`usedBy`)만 하고 실사이트 단언은 파싱 결과 필드로 한다.
