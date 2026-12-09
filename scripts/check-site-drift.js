@@ -800,11 +800,43 @@ const FLOWS = {
   /** 동명이인 후보 팝업 — 이름만으로는 의원을 확정할 수 없어 사이트가 후보를 준다. */
   async 'likms.candidates'(env) {
     const items = resolveFirst(env.context, 'likmsList.items') ?? [];
-    const names = [
-      ...new Set(
-        items.map((item) => extractProposerName(item.proposer)).filter(Boolean),
-      ),
-    ].slice(0, env.check.options?.maxNames ?? 3);
+    const namesFrom = (sample) =>
+      [
+        ...new Set(
+          sample
+            .map((item) => extractProposerName(item.proposer))
+            .filter(Boolean),
+        ),
+      ].slice(0, env.check.options?.maxNames ?? 3);
+    let names = namesFrom(items);
+
+    if (names.length === 0) {
+      // A fallback must not hide personal proposer names lost by list parsing.
+      const $ = cheerio.load(env.context.likmsListHtml ?? '');
+      const sourceNames = $('td.align_left a[data-bill-id]')
+        .toArray()
+        .map((anchor) => {
+          const text = $(anchor).clone();
+          text.find('i').remove();
+          const title =
+            text.text().trim() ||
+            ($(anchor).attr('title') ?? '').replace(/\s*\(새창 열림\)\s*$/, '');
+          return extractProposerName(title.match(/\(([^()]*)\)\s*$/)?.[1]);
+        })
+        .filter(Boolean);
+      expect(
+        sourceNames.length === 0,
+        'Source proposer names were lost by list parsing',
+      );
+
+      // The newest page may contain only committee-chair or government bills.
+      const filter = env.site.filters.member;
+      const sample = await likmsStateCrawler(env).search({
+        pageSize: env.site.pageSize,
+        [filter.param]: filter.value,
+      });
+      names = namesFrom(sample.items);
+    }
 
     expect(
       names.length > 0,
@@ -1187,6 +1219,60 @@ function checkCommitteeFixture(
   });
 }
 
+async function checkCandidateFixture({
+  proposers = ['Committee위원장'],
+  sourceProposers = proposers,
+  filteredProposers = ['Test의원 등 10인'],
+  searchError,
+  candidateError,
+  emptyCandidates = false,
+  expectedSearches = 1,
+  expectedLookups = 1,
+}) {
+  const site = manifest.SITES.find((entry) => entry.id === 'likms');
+  const check = site.checks.find((entry) => entry.id === 'likms/candidates');
+  let searches = 0;
+  let lookups = 0;
+  const context = {
+    likmsList: { items: proposers.map((proposer) => ({ proposer })) },
+    likmsListHtml: sourceProposers
+      .map(
+        (proposer) =>
+          `<td class="align_left"><a data-bill-id="PRC_TEST">Bill(${proposer})</a></td>`,
+      )
+      .join(''),
+    likmsStateCrawler: {
+      async search(query) {
+        searches += 1;
+        expect(query.proposerKind === 'MEMASEMBY', 'member filter required');
+        expect(query.pageSize === site.pageSize, 'bounded page size required');
+        if (searchError) throw new Error(searchError);
+        return { items: filteredProposers.map((proposer) => ({ proposer })) };
+      },
+      async findRepresentCandidates(name) {
+        lookups += 1;
+        if (candidateError) throw new Error(candidateError);
+        return emptyCandidates
+          ? []
+          : [
+              {
+                name,
+                membId: 'TEST',
+                age: '22대',
+                party: 'Test party',
+              },
+            ];
+      },
+    },
+  };
+  try {
+    return await executeCheck({ site, check, context, lib: SELF_TEST_LIB });
+  } finally {
+    expect(searches === expectedSearches, `search calls: ${searches}`);
+    expect(lookups === expectedLookups, `candidate calls: ${lookups}`);
+  }
+}
+
 const SELF_TEST_CASES = [
   {
     id: 'self/good-selector',
@@ -1463,6 +1549,85 @@ const SELF_TEST_CASES = [
     expected: 'drift',
     run: () => checkCommitteeFixture('', '', 'renamedCommittee'),
   },
+
+  {
+    id: 'self/candidates-chair-only',
+    label: 'uses a member sample when the latest page has only chair bills',
+    expected: 'ok',
+    run: () => checkCandidateFixture({}),
+  },
+  {
+    id: 'self/candidates-mixed',
+    label: 'reuses eligible names without an extra list request',
+    expected: 'ok',
+    run: () =>
+      checkCandidateFixture({
+        proposers: ['Committee위원장', 'Test의원 등 10인'],
+        expectedSearches: 0,
+      }),
+  },
+  {
+    id: 'self/candidates-filtered-empty',
+    label: 'rejects an empty member sample',
+    expected: 'drift',
+    run: () =>
+      checkCandidateFixture({ filteredProposers: [], expectedLookups: 0 }),
+  },
+  {
+    id: 'self/candidates-filtered-unparsed',
+    label: 'rejects member results without parsed names',
+    expected: 'drift',
+    run: () =>
+      checkCandidateFixture({ filteredProposers: [''], expectedLookups: 0 }),
+  },
+  {
+    id: 'self/candidates-source-name-lost',
+    label: 'does not mask names lost from the original list',
+    expected: 'drift',
+    run: () =>
+      checkCandidateFixture({
+        proposers: [''],
+        sourceProposers: ['Test의원 등 10인'],
+        expectedSearches: 0,
+        expectedLookups: 0,
+      }),
+  },
+  {
+    id: 'self/candidates-search-timeout',
+    label: 'preserves transport classification for the fallback list',
+    expected: 'error',
+    run: () =>
+      checkCandidateFixture({
+        searchError: 'Request timeout after 20000ms',
+        expectedLookups: 0,
+      }),
+  },
+  {
+    id: 'self/candidates-endpoint-timeout',
+    label: 'preserves transport classification for the candidate endpoint',
+    expected: 'error',
+    run: () =>
+      checkCandidateFixture({
+        candidateError: 'Request timeout after 20000ms',
+      }),
+  },
+  {
+    id: 'self/candidates-endpoint-http-error',
+    label: 'detects candidate endpoint HTTP failures',
+    expected: 'drift',
+    run: () =>
+      checkCandidateFixture({
+        candidateError: 'Invalid response: 500 Internal Server Error',
+      }),
+  },
+  {
+    id: 'self/candidates-endpoint-empty',
+    label: 'detects missing candidates instead of skipping verification',
+    expected: 'drift',
+    run: () => checkCandidateFixture({ emptyCandidates: true }),
+  },
+
+
   {
     id: 'self/timeout',
     label: '타임아웃은 확인 불가(error)여야 한다',

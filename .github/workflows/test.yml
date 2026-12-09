@@ -15,6 +15,8 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm ci
+      - name: Verify release guards
+        run: node --test scripts/verify-release.test.js
       - name: Run tests
         run: npm test
       # 크롤러 계약 검증기(scripts/check-site-drift.js)의 분류·판정 로직 검증.
