@@ -90,3 +90,16 @@ endpoint drift. The checker reuses eligible names when present, otherwise makes
 one bounded member-filtered search (`proposerKind=MEMASEMBY`) before validating
 the real candidate endpoint. Source-name parsing loss, empty filtered samples,
 and endpoint failures still fail. See [the investigation and correction](../08-candidate-contract-sampling/investigation.md).
+
+
+## OIDC staged releases (2026-12-10)
+
+Stable GitHub Releases trigger `publish.yml`. Node 24/npm 12.2.0 validate the
+release tag, package/lock identity and main ancestry, then run clean-install
+package gates and submit `npm stage publish` with provenance. The npm Trusted
+Publisher grants staging only; no direct publish or dist-tag permission and no
+npm token is used. A maintainer must approve the staged artifact with 2FA.
+Workflow success means staged, not published. Verify the public registry version,
+latest tag, integrity, gitHead and provenance after approval. Version 2.3.6
+completed this full flow, with 18/18 post-release contracts passing. See the
+[release evidence](../09-trusted-staged-publishing/change.md).
