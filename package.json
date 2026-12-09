@@ -1,6 +1,6 @@
 {
   "name": "pal-crawl",
-  "version": "2.3.5",
+  "version": "2.3.6",
   "description": "국회입법예고(pal.assembly.go.kr)의 진행 중인 입법 예고 크롤러",
   "license": "MIT",
   "author": "vientorepublic",
@@ -22,9 +22,6 @@
     "drift:contracts": "node scripts/check-site-drift.js --contracts",
     "prepack": "npm run clean && npm run build",
     "prepublishOnly": "npm run lint && npm run test && npm run build",
-    "release:patch": "npm version patch && npm publish",
-    "release:minor": "npm version minor && npm publish",
-    "release:major": "npm version major && npm publish",
     "release:dry": "npm publish --dry-run",
     "version:check": "npm version --help",
     "pack:local": "npm pack",

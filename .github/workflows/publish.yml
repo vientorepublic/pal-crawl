@@ -1,0 +1,66 @@
+name: Stage npm release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: >-
+      github.repository == 'vientorepublic/pal-crawl' &&
+      !github.event.release.prerelease && !github.event.release.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Use npm with staged publishing support
+        run: npm install --global npm@12.2.0
+      - name: Verify release identity
+        run: |
+          node scripts/verify-release.js
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Install dependencies
+        run: |
+          sha256sum package-lock.json > /tmp/pal-crawl-lock.sha256
+          npm ci
+          sha256sum --check /tmp/pal-crawl-lock.sha256
+      - name: Verify package and release guards
+        run: |
+          node --test scripts/verify-release.test.js
+          npm run typecheck
+          npm run lint
+          npm test -- --runInBand
+          npm run build
+          npm run drift:self-test
+          npm run drift:contracts
+          npm run verify:dist
+          git diff --exit-code
+      - name: Review package payload
+        run: npm run release:dry
+      - name: Stage package using OIDC
+        run: npm stage publish --provenance --access public --tag latest
+      - name: Record approval requirement
+        run: |
+          echo 'Package staged using OIDC. Review it in npm Staged Packages and approve with 2FA to publish.' >> "$GITHUB_STEP_SUMMARY"

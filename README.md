@@ -1470,3 +1470,33 @@ try {
 ## License
 
 This project is licensed under the MIT License. See the [LICENSE](#license) section for details.
+
+
+## Release and staged npm publishing
+
+Releases use GitHub Actions OIDC, not an npm token or a local publish command.
+The npm Trusted Publisher must authorize `vientorepublic/pal-crawl` with workflow
+filename `publish.yml`, no environment name, and stage-only permissions (leave
+**Allow npm publish** and **Allow npm dist-tag** unchecked).
+
+1. Prepare a compatible version with `npm version patch --no-git-tag-version`
+   (or the reviewed minor/major level), then run the installation and validation
+   gates in `AGENTS.md`. Reuse an existing sufficient unreleased version bump.
+2. Integrate through a feature PR into `dev`, then a merge PR into `main`.
+   After required checks pass, tag the verified final main commit as `vX.Y.Z`.
+3. Publish the GitHub Release with title `release: vX.Y.Z`. The
+   [Stage npm release workflow](.github/workflows/publish.yml) checks release,
+   manifest/lock identity and main ancestry, installs cleanly, runs package gates,
+   and submits `npm stage publish --provenance --access public --tag latest`.
+4. Review the staged package, version, tarball and provenance in npm's **Staged
+   Packages** page. A maintainer approves it with 2FA; workflow success means
+   **staged**, not publicly published. Verify the registry version and `latest`
+   tag after approval.
+
+The workflow uses Node 24 and npm 12.2.0 (staging requires npm >=11.15.0).
+It grants OIDC only to the staging job and never supplies `NODE_AUTH_TOKEN` or an
+npm secret. Do not add token fallback. If staging fails, resolve the cause and
+rerun the existing release workflow; do not create another version blindly.
+An existing staged version must be reviewed rather than submitted again.
+See [npm staged publishing](https://docs.npmjs.com/staged-publishing/) and
+[trusted publishing](https://docs.npmjs.com/trusted-publishers/).

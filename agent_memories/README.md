@@ -1,6 +1,6 @@
 # Shared Agent Memory Index
 
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-10
 
 Read [AGENTS.md](../AGENTS.md) and this index before non-trivial work. These notes are versioned repository context, not synchronization of private chats. Current source and explicit user instructions take precedence over historical notes.
 
@@ -11,6 +11,10 @@ Read [AGENTS.md](../AGENTS.md) and this index before non-trivial work. These not
 - [Verification notes](repo/verification-notes.md) — current, source-reviewed 2026-10-25; actual commands, offline/live separation, and limitations. Read before validation.
 
 ## Topic investigations and plans
+
+- [09 — Trusted staged publishing](09-trusted-staged-publishing/change.md) — active; OIDC stage-only publisher configured; release workflow and 2.3.6 candidate-checker patch prepared for integration and npm approval.
+
+- [08 — Candidate contract sampling](08-candidate-contract-sampling/investigation.md) — resolved locally; candidate checker now obtains a member-filtered sample only when needed, preserving real lookup and failure detection; 43 self-tests and clean-install package gates passed.
 
 - [07 — Dependency security refresh](07-dependency-security-refresh/change.md) — release authorized; five compatible direct updates, audit 29 -> 0, clean-install tests/build/coverage and rollback passed; TypeScript 7 and CI Node 26 deferred.
 
