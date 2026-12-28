@@ -1,7 +1,7 @@
 # Trusted staged publishing and release 2.3.6
 
 - Kind: plan
-- Status: active
+- Status: resolved
 - Created: 2026-12-10
 - Last verified: 2026-12-10
 - Scope: npm release workflow and candidate checker patch release
@@ -75,3 +75,41 @@ removed the newly added workflow/guards, and verified the original local release
 scripts. Modified guard tests passed on that copy before rollback. The working
 checkout keeps the OIDC changes and candidate patch. Local artifacts remain
 ignored under drift-report/trusted-publishing/.
+
+
+## Observed release and publication completion
+
+Feature commit b1d298da9f4e183e640cd27d2e9b0242945bc5b6 was signed and merged
+through [PR 118](https://github.com/vientorepublic/pal-crawl/pull/118) into dev.
+[PR 119](https://github.com/vientorepublic/pal-crawl/pull/119) promoted the exact
+verified tree to main after required test/build/contract-live checks passed.
+Final release commit: `802477c93ad16ee1b386f124808d6bb935fbd0df`.
+Signed tag `v2.3.6` points to that commit. The
+[GitHub Release](https://github.com/vientorepublic/pal-crawl/releases/tag/v2.3.6)
+triggered the [OIDC staging run](https://github.com/vientorepublic/pal-crawl/actions/runs/48340044393),
+which completed successfully with no npm token supplied.
+
+The staged artifact contained exactly 24 intended files and had SHA-1
+`1a07ea623c9d14ef2638fc72cc033230fdff17f1`, identical to the local release dry
+run. Stage ID: `472a134a-34d1-431b-bf11-05b0cd881b1d`. Automated npm validation
+completed; the user performed final security-key 2FA after the approval action.
+npm UI then explicitly displayed `pal-crawl@2.3.6 published successfully`.
+
+Anonymous registry reads independently confirmed version 2.3.6, `latest=2.3.6`,
+the matching tarball hash and `gitHead=802477c93ad16ee1b386f124808d6bb935fbd0df`.
+Public provenance identifies `.github/workflows/publish.yml`, tag v2.3.6,
+that exact source commit and run 48340044393. The attestation subject SHA-512
+matches registry integrity. This checks identity/content consistency; no separate
+local cryptographic Sigstore verification is claimed.
+
+[Post-release live contracts](https://github.com/vientorepublic/pal-crawl/actions/runs/48340118979)
+passed all 18 checks with no drift, inconclusive or skipped results. Main/dev
+were synchronized to the release commit using an ancestry-preserving ref update
+with `force=false`: counts 0/0, empty left/right log and empty content diff.
+The checkout returned to dev; the verified merged feature branch was deleted
+normally after checking dependent PRs and worktree usage. Unrelated branches
+and the historical conflicting v2.0.5 tag were preserved.
+
+This final documentation-only record follows publication, is excluded from the
+npm payload, and requires no new package version or release. Any remaining
+dev-ahead commits for this record are documentation, not missing release code.

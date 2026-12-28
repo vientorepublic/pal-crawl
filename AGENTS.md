@@ -112,6 +112,7 @@ Do not use `--force`, `--legacy-peer-deps`, disabled lifecycle scripts, or weake
 
 ### Preflight and ownership
 
+- Work in the current workspace by default. Create or use a separate Git worktree only when the user explicitly requests one. A request to test, integrate, or release changes does not imply permission to use another worktree.
 - Inspect `git status --short --branch`, `git diff`, `git diff --cached`, and remotes. This repository currently has no child-repository pointer workflow; do not invent submodules or composition releases.
 - Start new work from an up-to-date local `dev` tracking `origin/dev`, then create `feat/<topic>`. Preserve in-progress branches/dirty work; do not switch them merely to enforce a convention. Do not commit directly to shared `main`/`dev`, force-push them, reset existing work, or use routine stashes.
 - Integrate through `feat/* -> dev -> main`; ordinary development may stop before promotion to main, while publication includes both merges. This replaces the former feature-to-main workflow.

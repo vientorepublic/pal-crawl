@@ -112,3 +112,9 @@ Final full live run: `npm run drift:check -- --json
  drift-report/candidate-fix/live-all.json --markdown
  drift-report/candidate-fix/live-all.md` passed all 18 contracts, with zero drift,
 inconclusive, or skipped checks (exit 0). `git diff --check` passed.
+
+
+Release completion (2026-12-10): the candidate contract correction shipped in
+v2.3.6 at 802477c93ad16ee1b386f124808d6bb935fbd0df. GitHub integration, OIDC
+staging, user 2FA approval, public npm publication and 18/18 post-release live
+checks are recorded in [the release evidence](../09-trusted-staged-publishing/change.md).
