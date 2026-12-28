@@ -1173,17 +1173,17 @@ likms 의안상세는 응답이 둘로 나뉜다(제목은 상세 페이지, 발
 
 ### 쿼리 매핑
 
-| INsmSearchQuery                   | ILikmsStateQuery                   | 비고                                                                                                                                                                                                 |
-| --------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pageIndex`                       | `pageIndex`                        |                                                                                                                                                                                                      |
-| `pageSize`                        | `pageSize`(`rows`)                 | 양쪽 다 임의 값 반영(실측). 기본값만 다르다 — NSM 20건 ↔ likms 50건                                                                                                                                  |
-| `sugCd` / `endSugCd`              | `ageFrom` / `ageTo`                | 제안대수                                                                                                                                                                                             |
-| `sgtCls`                          | `proposerKind`                     | 900201→GOV, 900202→MEMASEMBY, 900203→CHRPR                                                                                                                                                           |
-| `scCptPpostCmt`                   | `ageCmtId`                         | 상임위 **이름**을 `/bi/bill/sch/findAgeCmt.do` 목록에서 코드로 해석(꼬리표·공백 무시). 대수 범위는 `sugCd`/`endSugCd`를 따른다 — 이름이 없거나 여러 코드면 예외                                      |
-| `scPpsUsr`                        | — (미지원)                         | 제안자명 — likms는 이름을 받지 않아 옮길 수 없다. 지정하면 예외를 던진다(조용히 무시하면 필터가 빠진 전체 결과가 나옴). `adapter.likms.findRepresentCandidates()`로 후보를 골라 `representId`로 조회 |
-| `searchStDtNew` / `searchEdDtNew` | `fromPropDt` / `toPropDt`          | 제안일자 — likms는 **양쪽 모두** 줘야 서버가 적용(한쪽만이면 전체). NSM은 `YYYYMMDD`여야 하므로(`YYYY-MM-DD` 양쪽 → 0건) 형식을 그대로 옮기면 필터가 사라진다                                        |
-| `sortOrder`                       | `ordCd`                            | ASC/DESC                                                                                                                                                                                             |
-| `scBlNmSct`                       | `billNo` 또는 `billNm`             | 숫자 또는 `ZZ` 접두가 붙은 숫자는 번호로, 그 외는 제목으로 조회                                                                                                                                           |
+| INsmSearchQuery                   | ILikmsStateQuery          | 비고                                                                                                                                                                                                 |
+| --------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pageIndex`                       | `pageIndex`               |                                                                                                                                                                                                      |
+| `pageSize`                        | `pageSize`(`rows`)        | 양쪽 다 임의 값 반영(실측). 기본값만 다르다 — NSM 20건 ↔ likms 50건                                                                                                                                  |
+| `sugCd` / `endSugCd`              | `ageFrom` / `ageTo`       | 제안대수                                                                                                                                                                                             |
+| `sgtCls`                          | `proposerKind`            | 900201→GOV, 900202→MEMASEMBY, 900203→CHRPR                                                                                                                                                           |
+| `scCptPpostCmt`                   | `ageCmtId`                | 상임위 **이름**을 `/bi/bill/sch/findAgeCmt.do` 목록에서 코드로 해석(꼬리표·공백 무시). 대수 범위는 `sugCd`/`endSugCd`를 따른다 — 이름이 없거나 여러 코드면 예외                                      |
+| `scPpsUsr`                        | — (미지원)                | 제안자명 — likms는 이름을 받지 않아 옮길 수 없다. 지정하면 예외를 던진다(조용히 무시하면 필터가 빠진 전체 결과가 나옴). `adapter.likms.findRepresentCandidates()`로 후보를 골라 `representId`로 조회 |
+| `searchStDtNew` / `searchEdDtNew` | `fromPropDt` / `toPropDt` | 제안일자 — likms는 **양쪽 모두** 줘야 서버가 적용(한쪽만이면 전체). NSM은 `YYYYMMDD`여야 하므로(`YYYY-MM-DD` 양쪽 → 0건) 형식을 그대로 옮기면 필터가 사라진다                                        |
+| `sortOrder`                       | `ordCd`                   | ASC/DESC                                                                                                                                                                                             |
+| `scBlNmSct`                       | `billNo` 또는 `billNm`    | 숫자 또는 `ZZ` 접두가 붙은 숫자는 번호로, 그 외는 제목으로 조회                                                                                                                                      |
 
 동일 축이 없어 무시되는 필드: `rslRsltNmL`, `rslRsltNmR`, `cptOfiOrgCd`, `sortCol`, `issLawitmYn`, `stDt`/`edDt`.
 
@@ -1469,34 +1469,4 @@ try {
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](#license) section for details.
-
-
-## Release and staged npm publishing
-
-Releases use GitHub Actions OIDC, not an npm token or a local publish command.
-The npm Trusted Publisher must authorize `vientorepublic/pal-crawl` with workflow
-filename `publish.yml`, no environment name, and stage-only permissions (leave
-**Allow npm publish** and **Allow npm dist-tag** unchecked).
-
-1. Prepare a compatible version with `npm version patch --no-git-tag-version`
-   (or the reviewed minor/major level), then run the installation and validation
-   gates in `AGENTS.md`. Reuse an existing sufficient unreleased version bump.
-2. Integrate through a feature PR into `dev`, then a merge PR into `main`.
-   After required checks pass, tag the verified final main commit as `vX.Y.Z`.
-3. Publish the GitHub Release with title `release: vX.Y.Z`. The
-   [Stage npm release workflow](.github/workflows/publish.yml) checks release,
-   manifest/lock identity and main ancestry, installs cleanly, runs package gates,
-   and submits `npm stage publish --provenance --access public --tag latest`.
-4. Review the staged package, version, tarball and provenance in npm's **Staged
-   Packages** page. A maintainer approves it with 2FA; workflow success means
-   **staged**, not publicly published. Verify the registry version and `latest`
-   tag after approval.
-
-The workflow uses Node 24 and npm 12.2.0 (staging requires npm >=11.15.0).
-It grants OIDC only to the staging job and never supplies `NODE_AUTH_TOKEN` or an
-npm secret. Do not add token fallback. If staging fails, resolve the cause and
-rerun the existing release workflow; do not create another version blindly.
-An existing staged version must be reviewed rather than submitted again.
-See [npm staged publishing](https://docs.npmjs.com/staged-publishing/) and
-[trusted publishing](https://docs.npmjs.com/trusted-publishers/).
+This project is licensed under the MIT License. See the [LICENSE](./LICENSE) section for details.

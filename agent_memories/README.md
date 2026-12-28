@@ -12,6 +12,8 @@ Read [AGENTS.md](../AGENTS.md) and this index before non-trivial work. These not
 
 ## Topic investigations and plans
 
+- [10 — December dependency refresh](10-dependency-refresh/change.md) — resolved locally; audit 10 to 5, blocked on compatible domutils fixes.
+
 - [09 — Trusted staged publishing](09-trusted-staged-publishing/change.md) — resolved; v2.3.6 released and published through OIDC staging plus user 2FA approval; registry latest/provenance and all 18 post-release live contracts verified.
 
 - [08 — Candidate contract sampling](08-candidate-contract-sampling/investigation.md) — resolved locally; candidate checker now obtains a member-filtered sample only when needed, preserving real lookup and failure detection; 43 self-tests and clean-install package gates passed.

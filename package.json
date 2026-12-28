@@ -1,6 +1,6 @@
 {
   "name": "pal-crawl",
-  "version": "2.3.6",
+  "version": "2.3.7",
   "description": "국회입법예고(pal.assembly.go.kr)의 진행 중인 입법 예고 크롤러",
   "license": "MIT",
   "author": "vientorepublic",
@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\" --fix",
     "format": "prettier --write \"src/**/*.ts\"",
-    "test": "jest",
-    "test:verbose": "jest --verbose",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "test:verbose": "npm test -- --verbose",
+    "test:watch": "npm test -- --watch",
+    "test:cov": "npm test -- --coverage",
     "clean": "rm -rf dist",
     "verify:dist": "node scripts/verify-dist.js",
     "verify:dist:live": "node scripts/verify-dist.js --live",
@@ -39,17 +39,17 @@
   "dependencies": {
     "cheerio": "^1.0.0",
     "iconv-lite": "^0.7.3",
-    "puppeteer": "^25.19.0"
+    "puppeteer": "^26.3.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "jest": "^30.5.2",
-    "prettier": "^3.10.1",
-    "ts-jest": "^29.4.15",
+    "prettier": "^3.10.3",
+    "ts-jest": "^29.4.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.77.0"
   },
   "jest": {
     "preset": "ts-jest",
@@ -60,10 +60,14 @@
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
-    "puppeteer@25.19.0": true
+    "puppeteer@26.3.0": true
   },
   "overrides": {
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.9"
+    "glob": "^15.0.17",
+    "minimatch": "^11.0.28",
+    "cheerio": {
+      "css-what": "^8.1.0",
+      "parse5": "^8.1.1"
+    }
   }
 }
