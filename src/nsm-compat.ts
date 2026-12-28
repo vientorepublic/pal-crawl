@@ -1,3 +1,4 @@
+import { markReason, withSource, type CrawlResultWithSource } from './source';
 import { LIKMS_BILL_NO_PATTERN } from './config';
 import type {
   IBulkOptions,
@@ -80,6 +81,13 @@ export interface INsmDetailCrawler {
   parseDetail(html: string): INsmBillDetail;
   /** 법안 상세 정보를 조회합니다. */
   getDetail(billNo: string): Promise<INsmBillDetail>;
+}
+
+/** Optional source-aware port; existing detail providers need not implement it. */
+export interface NsmDetailSourceCrawler extends INsmDetailCrawler {
+  getDetailWithSource(
+    billNo: string,
+  ): Promise<CrawlResultWithSource<INsmBillDetail>>;
 }
 
 /** NsmLmSts 발의구분 코드 → likms 제안자구분 코드 */
@@ -391,12 +399,19 @@ export class LikmsNsmAdapter implements INsmListCrawler, INsmDetailCrawler {
     }
     const fragmentHtml = await this.detail.getBillInfoHTML(params);
 
-    return LikmsNsmAdapter.toNsmDetail(
-      LikmsNsmAdapter.mergeDetail(
-        this.detailParser.parseDetail(pageHtml),
-        this.detailParser.parseDetail(fragmentHtml),
-      ),
-    );
+    const page = this.detailParser.parseDetail(pageHtml);
+    const fragment = this.detailParser.parseDetail(fragmentHtml);
+    const merged = LikmsNsmAdapter.mergeDetail(page, fragment);
+    if (merged.proposalReason) {
+      markReason(fragment.proposalReason ? 'bill-info' : 'detail');
+    }
+    return LikmsNsmAdapter.toNsmDetail(merged);
+  }
+
+  public getDetailWithSource(
+    billNoOrBillId: string,
+  ): Promise<CrawlResultWithSource<INsmBillDetail>> {
+    return withSource(() => this.getDetail(billNoOrBillId));
   }
 
   /** 의안번호면 billId로 해석하고, billId(`PRC_...`)면 그대로 사용한다. */

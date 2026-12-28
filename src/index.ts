@@ -48,5 +48,12 @@ export {
   LikmsNsmAdapter,
   type INsmListCrawler,
   type INsmDetailCrawler,
+  type NsmDetailSourceCrawler,
 } from './nsm-compat';
 export { Config } from './config';
+export type { SourceArtifact, CrawlResultWithSource } from './source';
+export {
+  extractProposalReasonSource,
+  type ProposalReasonSource,
+  type RenderedDomInput,
+} from './reason-source';

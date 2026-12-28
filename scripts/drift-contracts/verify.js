@@ -27,6 +27,7 @@ const SOURCE_FILES = [
   'src/http-client.ts',
   'src/pal.ts',
   'src/parser.ts',
+  'src/reason-source.ts',
   'src/likms.ts',
   'src/nsm-compat.ts',
 ];
