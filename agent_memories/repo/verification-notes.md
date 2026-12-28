@@ -103,3 +103,10 @@ Workflow success means staged, not published. Verify the public registry version
 latest tag, integrity, gitHead and provenance after approval. Version 2.3.6
 completed this full flow, with 18/18 post-release contracts passing. See the
 [release evidence](../09-trusted-staged-publishing/change.md).
+
+## Selector dependency compatibility (2026-12-28)
+
+The [December refresh](../10-dependency-refresh/change.md) supersedes the November
+dependency versions. Validate major overrides with dist checks as well as audit:
+domutils 4.1.2 removed isTag and broke Cheerio even though audit was clean.
+Use npm test for the Jest VM module flag with ESM-only parser dependencies.
