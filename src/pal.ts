@@ -1,3 +1,4 @@
+import { markReason, withSource, type CrawlResultWithSource } from './source';
 import { URL } from 'url';
 import type { Browser } from 'puppeteer';
 import { Config } from './config';
@@ -293,6 +294,7 @@ export class PalCrawl extends ScreenshotBase {
     id: string,
     content: IContentData,
   ): Promise<IContentData> {
+    if (content.proposalReason) markReason('detail');
     if (!this.hydrateProposalReason || content.proposalReason) {
       return content;
     }
@@ -314,6 +316,12 @@ export class PalCrawl extends ScreenshotBase {
     const html = await this.getContentHTML(id);
     const content = this.parser.parseContent(html);
     return this.hydrateProposalReasonIfEmpty(id, content);
+  }
+
+  public getContentWithSource(
+    id: string,
+  ): Promise<CrawlResultWithSource<IContentData>> {
+    return withSource(() => this.getContent(id));
   }
 
   /** 완료된 입법예고 목록 페이지의 HTML을 반환합니다. */
@@ -347,6 +355,12 @@ export class PalCrawl extends ScreenshotBase {
     const html = await this.getDoneContentHTML(id);
     const content = this.parser.parseContent(html);
     return this.hydrateProposalReasonIfEmpty(id, content);
+  }
+
+  public getDoneContentWithSource(
+    id: string,
+  ): Promise<CrawlResultWithSource<IContentData>> {
+    return withSource(() => this.getDoneContent(id));
   }
 
   // ── Search / Filter ──────────────────────────────────────────────────────────
@@ -673,7 +687,15 @@ export class NsmLmSts extends ScreenshotBase {
   /** 법안 상세 정보 조회 */
   public async getDetail(billNo: string): Promise<INsmBillDetail> {
     const html = await this.getDetailHTML(billNo);
-    return this.parser.parseDetail(html);
+    const detail = this.parser.parseDetail(html);
+    if (detail.proposalReason) markReason('detail');
+    return detail;
+  }
+
+  public getDetailWithSource(
+    billNo: string,
+  ): Promise<CrawlResultWithSource<INsmBillDetail>> {
+    return withSource(() => this.getDetail(billNo));
   }
 
   /** 특정 페이지의 법안 목록 조회 */

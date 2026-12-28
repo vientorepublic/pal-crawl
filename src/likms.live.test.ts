@@ -259,12 +259,12 @@ describeLive('LikmsStateCrawler (live)', () => {
     const names = extractProposerNames(first.items);
     expect(names.length).toBeGreaterThan(0);
 
-    // 이름이 겹치는 발의자를 목록에서 찾는다(고정 이름을 박지 않는다).
+    // The first ten names may all be unique. Stop at the first match on this page.
     let ambiguous: {
       name: string;
       candidates: ILikmsRepresentCandidate[];
     } | null = null;
-    for (const name of names.slice(0, 10)) {
+    for (const name of names) {
       const candidates = await crawler.findRepresentCandidates(name);
       if (candidates.length > 1) {
         ambiguous = { name, candidates };

@@ -19,6 +19,7 @@
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Base Types](#base-types)
+- [원문 수집](#원문-수집)
 - [Methods](#methods)
   - [get](#get--promiseitable-data)
   - [getContentHTML](#getcontenthtmlid-string--promisestring)
@@ -211,6 +212,134 @@ interface IBulkOptions {
 ```
 
 ---
+
+## 원문 수집
+
+아카이브나 독립적인 재파싱이 필요할 때만 기존 메서드 이름 뒤에
+`WithSource`를 붙입니다. **기존 사용자는 코드 변경이 필요 없습니다.**
+기존 옵션, 요청 횟수, 오류 처리와 `proposalReason`의 공백·제목·줄바꿈 처리는
+동일합니다. 원문을 위해 기존 메서드를 먼저 호출할 필요가 없습니다.
+
+```typescript
+import {
+  PalCrawl, NsmLmSts, LikmsCrawler, LikmsNsmAdapter, LikmsStateCrawler,
+  type CrawlResultWithSource, type INsmBillDetail, type NsmDetailSourceCrawler,
+} from 'pal-crawl';
+
+async function collect(contentId: string, billNo: string, billId: string) {
+  const pal = await new PalCrawl().getContentWithSource(contentId);
+  const nsm: CrawlResultWithSource<INsmBillDetail> =
+    await new NsmLmSts().getDetailWithSource(billNo);
+  const reason = await new LikmsCrawler().getProposalReasonWithSource(billId);
+  const adapter: NsmDetailSourceCrawler = new LikmsNsmAdapter();
+  const detail = await adapter.getDetailWithSource(billNo);
+
+  const provider = pal.sources.find(s => s.providesProposalReason);
+  const original = provider?.availability === 'complete'
+    ? { bytes: provider.bodyBytes, html: provider.html }
+    : undefined;
+
+  return { parsed: pal.data.proposalReason, original, pal, nsm, reason, detail };
+}
+
+async function collectPage() {
+  const crawler = new LikmsStateCrawler({ hydrateProposalReason: true });
+  const { data, sources } = await crawler.searchWithSource({ pageIndex: 1 });
+  return data.items.map((item, index) => ({
+    item,
+    provider: sources.find(s => s.itemIndex === index && s.providesProposalReason),
+  }));
+}
+```
+
+`CrawlResultWithSource<T>`의 `data`는 기존 메서드의 결과 그대로이며,
+`sources: SourceArtifact[]`에는 이번 호출에서 성공한 응답만 담깁니다.
+`source`는 사이트, `kind`는 document / fragment / json, `role`은 용도입니다.
+`fetchedAt`은 UTC ISO 시각이고 `statusCode`는 HTTP 상태 코드입니다.
+
+| 메서드 | 수집 범위와 제안이유 선택 |
+| --- | --- |
+| `PalCrawl.getContentWithSource`, `getDoneContentWithSource` | 진행·완료 상세(detail). 기본 보정이 필요한 경우 LIKMS 상세와 심사정보(bill-info)도 포함합니다. |
+| `NsmLmSts.getDetailWithSource` | NSM 상세 문서. 목록의 잘린 제목 보정은 별개입니다. |
+| `LikmsCrawler.getProposalReasonWithSource` | 폼이 있는 초기 상세 문서와 AJAX 심사정보 조각. `data`는 조각에서 읽은 문자열 또는 null입니다. |
+| `LikmsNsmAdapter.getDetailWithSource` | 번호로 조회하면 ID 조회 JSON(lookup)도 포함합니다. 조각에 제안이유가 없으면 상세 문서의 값을 사용합니다. 기존 `INsmDetailCrawler` 포트는 그대로입니다. |
+| `LikmsStateCrawler.searchWithSource` | 새로 요청한 세션 문서(session), 목록 조각(list), 옵션에 따른 보정 응답. 캐시된 세션은 다시 요청하지 않습니다. |
+| `LikmsStateCrawler.hydrateProposalReasonsWithSource(items, options)` | 이번 보정의 상세·조각만 포함합니다. 병렬 완료 순서 대신 `itemIndex`(결과 배열의 0부터 시작하는 위치)로 연결합니다. |
+
+`providesProposalReason`은 이번 호출에서 반환할 제안이유를 실제로 제공한 응답에만
+참입니다. 값이 없거나 보정 실패로 입력값을 유지하면 해당 표시가 없습니다.
+필수 요청 실패는 기존처럼 예외를 전파하며, 선택적 보정 실패 시 이미 성공한 응답은 남습니다.
+
+- `availability === 'complete'`: `bodyBytes`는 문자 디코딩 전의 전체 Buffer입니다.
+  `declaredCharset`은 HTTP Content-Type에 명시한 문자셋 이름만 소문자로 기록합니다.
+  누락·형식 오류 시 생략하며 HTML 메타 태그나 기본값으로 채우지 않습니다.
+  `decodedCharset`은 헤더가 아니라 실제 선택한 디코더입니다. 잘못 선언된 UTF-8을
+  cp949 등으로 읽을 수 있으며, 디코딩 중 손실된 정보는 문자열을 재인코딩해도 복구되지 않습니다.
+  `html`은 DOM 처리 전 전체 문서 또는 조각으로, HTML 응답에서는 `parserInput`과 같습니다.
+  JSON 조회는 `html` 없이 `parserInput`에 원래 디코딩 문자열을 둡니다.
+- `availability === 'unsupported-content-encoding'`: 기존 HTTPS 경로는 identity 이외의
+  Content-Encoding을 해제하지 않습니다. 실제 사용한 `parserInput`만 남기고 해제 후 바이트,
+  정상 HTML과 문자셋은 제공하지 않습니다.
+- 스크린샷은 이미지만 생성합니다. 브라우저에서 렌더링 후 직렬화한 DOM은 HTTP 원문이 아니며
+  이 패키지의 상세 파서 입력으로 쓰이지 않습니다. 오프라인 파서만으로 HTTP 원문을 복구할 수 없습니다.
+- 응답을 자르지 않으므로 큰 목록은 페이지별로 처리한 후 참조를 해제하세요. URL·쿠키·인증 헤더는
+  메타데이터에 넣지 않지만 본문 자체에 토큰이나 개인정보가 있을 수 있습니다. 전체 응답을
+  로그에 남기거나 신뢰된 HTML로 실행하지 말고 접근 권한과 저장 기간을 제한하세요.
+
+### 제안이유의 원본 HTML과 서식 보존 텍스트
+
+기존 `data.proposalReason`은 변경 감지와 이력 저장에 그대로 사용하세요.
+**`section.text`로 대체하지 마세요.** 예를 들어 PAL의 `A<br>B`는 기존 값이
+`AB`이지만 표시용 텍스트는 두 줄입니다. LIKMS에서는 기존에 제거한 제목도 남아
+원문이 바뀌지 않아도 변경으로 감지될 수 있습니다. 화면 표시나
+독립적인 재파싱이 필요하면 `extractProposalReasonSource(source)`에 수집한 응답을
+전달하세요. 이 함수는 네트워크 요청 없이 해당 HTML만 다시 파싱합니다.
+
+```typescript
+import { PalCrawl, extractProposalReasonSource } from 'pal-crawl';
+
+async function readReason(id: string) {
+  const { data, sources } = await new PalCrawl().getContentWithSource(id);
+  const provider = sources.find(s => s.providesProposalReason);
+  const section = provider ? extractProposalReasonSource(provider) : null;
+  return { legacy: data.proposalReason, section };
+}
+```
+
+`ProposalReasonSource`의 세 필드는 서로 다른 용도입니다.
+
+- `rawHtml`: 응답 문자열에서 시작·종료 태그 **사이**를 직접 잘라낸 원문입니다.
+  CRLF, 엔티티 표기, 태그 철자까지 보존하며 경계가 불명확하면 null입니다.
+- `domText`: DOM의 텍스트 그대로입니다. 엔티티와 개행은 HTML 파싱 규칙을 따르며
+  `<br>` 자체는 텍스트가 아닙니다.
+- `text`: DOM 텍스트에 `<br>`마다 LF 하나를 넣고 `p`, `div`, `pre`와 인접한
+  형제 노드 사이에 줄바꿈을 넣습니다. 제목·연속 공백·빈 줄·들여쓰기를 정리하지
+  않으므로 HTML 소스의 여백도 남습니다. 브라우저의 CSS 렌더링 결과는 아닙니다.
+
+PAL 상세, NSM 상세, LIKMS 상세와 심사정보 조각에서 사용할 수 있습니다.
+HTML이 없거나 영역을 하나로 특정할 수 없으면 null을 반환합니다. 빈 영역은 빈 문자열로
+구분합니다. 기존 값이 null인 경우에도 개별 상세 응답을 직접 전달해 확인할 수 있습니다.
+원문 보관에는 `source.bodyBytes`와 전체 `source.html`을 사용하세요.
+
+### 공통 상세 조회와 브라우저 입력
+
+`NsmDetailSourceCrawler`는 `INsmDetailCrawler`에 `getDetailWithSource`를 추가한
+별도 타입입니다. `NsmLmSts`와 `LikmsNsmAdapter` 모두 사용할 수 있으며,
+기존 포트 구현체나 테스트 대역을 수정할 필요가 없습니다.
+
+직접 브라우저를 사용하는 경우 파서에 전달한 **같은 문자열**을 `RenderedDomInput`으로
+넘기세요. 이 입력에서는 `rawHtml`이 항상 null입니다. HTTP 바이트나 HTML을 복원하지
+않으며, 브라우저를 실행하거나 별도 요청을 보내지 않습니다.
+
+```typescript
+import { NsmLmStsParser, extractProposalReasonSource, type RenderedDomInput } from 'pal-crawl';
+
+function readNsmDom(parserInput: string) {
+  const input: RenderedDomInput = { kind: 'rendered-dom', source: 'nsm', parserInput };
+  const data = new NsmLmStsParser().parseDetail(input.parserInput);
+  return { data, input, section: extractProposalReasonSource(input) };
+}
+```
 
 ## Methods
 

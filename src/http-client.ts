@@ -1,6 +1,13 @@
+import { recordResponse } from './source';
 import * as https from 'https';
 import { URL } from 'url';
 import iconv from 'iconv-lite';
+
+interface ResponseBody {
+  body: Buffer;
+  headers: import('http').IncomingHttpHeaders;
+  statusCode?: number;
+}
 
 export interface HttpClientConfig {
   userAgent: string;
@@ -92,7 +99,7 @@ export class HttpClient {
   private decodeBody(
     body: Buffer,
     contentType: string | string[] | undefined,
-  ): string {
+  ): { text: string; charset: string } {
     const detected = this.normalizeCharset(
       this.extractCharset(contentType, body),
     );
@@ -105,6 +112,7 @@ export class HttpClient {
       if (utf8Text.includes('�')) {
         const fallbackEncodings = ['cp949', 'euc-kr'];
         let bestText = utf8Text;
+        let charset = 'utf-8';
         let bestScore = (utf8Text.match(/�/g) ?? []).length;
 
         for (const encoding of fallbackEncodings) {
@@ -116,21 +124,22 @@ export class HttpClient {
           const score = (candidate.match(/�/g) ?? []).length;
           if (score < bestScore) {
             bestText = candidate;
+            charset = encoding;
             bestScore = score;
           }
         }
 
-        return bestText;
+        return { text: bestText, charset };
       }
 
-      return utf8Text;
+      return { text: utf8Text, charset: 'utf-8' };
     }
 
     if (iconv.encodingExists(detected)) {
-      return iconv.decode(body, detected);
+      return { text: iconv.decode(body, detected), charset: detected };
     }
 
-    return body.toString('utf8');
+    return { text: body.toString('utf8'), charset: 'utf-8' };
   }
 
   private async makeRequest(
@@ -139,7 +148,7 @@ export class HttpClient {
     body?: string,
     extraHeaders?: Record<string, string>,
   ): Promise<string> {
-    return new Promise((resolve, reject) => {
+    const response = await new Promise<ResponseBody>((resolve, reject) => {
       const headers: Record<string, string> = {
         'User-Agent': this.userAgent,
         ...this.customHeaders,
@@ -185,7 +194,11 @@ export class HttpClient {
         res.on('end', () => {
           this.storeCookies(res.headers['set-cookie']);
           const responseBody = Buffer.concat(chunks);
-          resolve(this.decodeBody(responseBody, res.headers['content-type']));
+          resolve({
+            body: responseBody,
+            headers: res.headers,
+            statusCode: res.statusCode,
+          });
         });
       });
 
@@ -205,6 +218,20 @@ export class HttpClient {
       req.end();
       req.setTimeout(this.timeout);
     });
+    const decoded = this.decodeBody(
+      response.body,
+      response.headers['content-type'],
+    );
+    recordResponse(
+      url,
+      response.body,
+      decoded.text,
+      decoded.charset,
+      response.statusCode,
+      response.headers['content-encoding'],
+      response.headers['content-type'],
+    );
+    return decoded.text;
   }
 
   public async get(

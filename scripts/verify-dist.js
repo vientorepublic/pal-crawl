@@ -346,6 +346,41 @@ const LIKMS_SAME_NM_POPUP_HTML = `
 // ─── 1. export 배럴 ──────────────────────────────────────────────────────────
 
 async function checkExports() {
+  await check('Opt-in source capture methods', async () => {
+    for (const [crawler, methods] of [
+      [lib.PalCrawl, ['getContent', 'getDoneContent']],
+      [lib.NsmLmSts, ['getDetail']],
+      [lib.LikmsCrawler, ['getProposalReason']],
+      [lib.LikmsStateCrawler, ['search', 'hydrateProposalReasons']],
+      [lib.LikmsNsmAdapter, ['getDetail']],
+    ]) {
+      for (const method of methods) {
+        assert.equal(typeof crawler.prototype[method + 'WithSource'], 'function');
+      }
+    }
+    const section = lib.extractProposalReasonSource({
+      source: 'likms',
+      role: 'bill-info',
+      kind: 'fragment',
+      availability: 'complete',
+      html: '<pre id="prntSummary">A<br/><br>  B</pre>',
+    });
+    assert.deepEqual(section, {
+      rawHtml: 'A<br/><br>  B',
+      domText: 'A  B',
+      text: 'A\n\n  B',
+    });
+    const rendered = lib.extractProposalReasonSource({
+      source: 'likms',
+      kind: 'rendered-dom',
+      parserInput: '<pre id="prntSummary">A<br>B</pre>',
+    });
+    assert.equal(rendered.rawHtml, null);
+    assert.equal(rendered.text, 'A\nB');
+    const result = await new lib.LikmsCrawler().getProposalReasonWithSource('');
+    assert.deepEqual(result, { data: null, sources: [] });
+  });
+
   await check('dist에서 클래스 export를 모두 가져올 수 있다', () => {
     const classes = [
       'ScreenshotBase',

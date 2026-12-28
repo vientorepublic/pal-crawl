@@ -2,19 +2,20 @@
 
 - Kind: investigation
 - Status: active
-- Last verified: 2026-10-25
+- Last verified: 2026-12-28
 - Scope: single pal-crawl npm package
 - Evidence: `package.json`, `tsconfig.json`, `src/index.ts`, `src/pal.ts`, `src/likms.ts`, `src/parser.ts`, `src/nsm-compat.ts`, `.npmignore`
 
 ## Package boundary
 
-The root package is version 2.3.1 in the inspected release working tree. This is a local manifest observation, not confirmation of the current npm dist-tag. The compiler emits CommonJS / ES2020, declarations, and source maps from `src/` to `dist/`. `src/index.ts` defines the external export surface; `HttpClient` is internal.
+The root package is version 2.4.0 in the inspected release working tree. This is a local manifest observation, not confirmation of the current npm dist-tag. The compiler emits CommonJS / ES2020, declarations, and source maps from `src/` to `dist/`. `src/index.ts` defines the external export surface; `HttpClient` is internal.
 
 There are no backend/frontend child repositories or composition-release pointers. CI uses Node.js 24. Runtime support must be established from actual dependencies and consumer contracts before changing it; CI's version alone is not a minimum-runtime declaration.
 
 ## Request and parsing flow
 
 - `src/config.ts`: shared domains, endpoints, and request constants.
+- `src/source.ts`: opt-in WithSource calls scope response artifacts and reason selection to the current async operation. State hydration isolates each row by result index. The default HTTP path does not retain artifacts. See the [change record](../11-source-capture/change.md).
 - `src/http-client.ts`: HTTP transport, retry/timeout behavior, and UTF-8/cp949/euc-kr decoding fallback.
 - `src/pal.ts`: `PalCrawl` for PAL notices and `NsmLmSts` for NSM legislative status. `ScreenshotBase` manages optional browser screenshots; bulk APIs expose request pacing/concurrency.
 - `src/likms.ts`: `LikmsCrawler` resolves bill identifiers and fetches proposal-reason fragments. `LikmsStateCrawler` provides state lists, filters, committee/candidate lookup, and detail requests.
