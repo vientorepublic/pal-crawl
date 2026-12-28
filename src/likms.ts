@@ -1,3 +1,9 @@
+import {
+  markReason,
+  withSource,
+  type CrawlResultWithSource,
+  withItemSource,
+} from './source';
 import { URL } from 'url';
 import * as cheerio from 'cheerio';
 import { Config } from './config';
@@ -149,10 +155,18 @@ export class LikmsCrawler {
         params.billId = normalized;
       }
       const fragmentHtml = await this.getBillInfoHTML(params);
-      return this.parseProposalReason(fragmentHtml);
+      const reason = this.parseProposalReason(fragmentHtml);
+      if (reason) markReason('bill-info');
+      return reason;
     } catch {
       return null;
     }
+  }
+
+  public getProposalReasonWithSource(
+    billId: string,
+  ): Promise<CrawlResultWithSource<string | null>> {
+    return withSource(() => this.getProposalReason(billId));
   }
 }
 
@@ -590,7 +604,10 @@ export class LikmsStateCrawler {
     options?: IBulkOptions,
   ): Promise<ILikmsStateBillItem[]> {
     const hydrated = items.map((item) => ({ ...item }));
-    const targets = hydrated.filter((item) => item.hasProposalReason);
+    const targets: number[] = [];
+    hydrated.forEach((item, index) => {
+      if (item.hasProposalReason) targets.push(index);
+    });
     if (targets.length === 0) {
       return hydrated;
     }
@@ -608,14 +625,15 @@ export class LikmsStateCrawler {
 
       const chunk = targets.slice(start, start + concurrency);
       await Promise.all(
-        chunk.map(async (item) => {
+        chunk.map(async (index) => {
+          const item = hydrated[index];
           if (!item.billId) {
             return;
           }
 
           try {
-            const proposalReason = await this.detailCrawler.getProposalReason(
-              item.billId,
+            const proposalReason = await withItemSource(index, () =>
+              this.detailCrawler.getProposalReason(item.billId),
             );
             if (proposalReason) {
               item.proposalReason = proposalReason;
@@ -628,6 +646,13 @@ export class LikmsStateCrawler {
     }
 
     return hydrated;
+  }
+
+  public hydrateProposalReasonsWithSource(
+    items: ILikmsStateBillItem[],
+    options?: IBulkOptions,
+  ): Promise<CrawlResultWithSource<ILikmsStateBillItem[]>> {
+    return withSource(() => this.hydrateProposalReasons(items, options));
   }
 
   /**
@@ -647,6 +672,12 @@ export class LikmsStateCrawler {
       ...result,
       items: await this.hydrateProposalReasons(result.items),
     };
+  }
+
+  public searchWithSource(
+    query: ILikmsStateQuery = {},
+  ): Promise<CrawlResultWithSource<ILikmsStateSearchResult>> {
+    return withSource(() => this.search(query));
   }
 
   /** 특정 페이지의 계류의안 목록을 반환합니다. */

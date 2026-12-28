@@ -1,16 +1,18 @@
 # Shared Agent Memory Index
 
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-28
 
 Read [AGENTS.md](../AGENTS.md) and this index before non-trivial work. These notes are versioned repository context, not synchronization of private chats. Current source and explicit user instructions take precedence over historical notes.
 
 ## Canonical repository notes
 
-- [Project architecture](repo/project-architecture.md) — current, source-reviewed 2026-10-25; package boundaries, request/parse/adapter flow, exports, and site contracts.
+- [Project architecture](repo/project-architecture.md) — current, source-reviewed 2026-12-28; package boundaries, request/parse/adapter flow, exports, and site contracts.
 - [Repository workflow](repo/repository-workflow.md) — current, reviewed 2026-10-25; single-package Git context and adoption of the Gatekeeper workflow. Read before Git/package work.
 - [Verification notes](repo/verification-notes.md) — current, source-reviewed 2026-10-25; actual commands, offline/live separation, and limitations. Read before validation.
 
 ## Topic investigations and plans
+
+- [11 — HTTP source capture](11-source-capture/change.md) — resolved locally; 2.4.0 release authorized, 284 offline and 11 live tests passed; LawCast compatibility verified in temporary copies.
 
 - [10 — December dependency refresh](10-dependency-refresh/change.md) — resolved locally; audit 10 to 5, blocked on compatible domutils fixes.
 
